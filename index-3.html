@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flower Stand Card Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;900&family=Great+Vibes&family=Montserrat:wght@400;600;900&family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@400;600;900&family=Cormorant+Garamond:wght@600;700&family=Caladea:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#faf7f4; --card:#fff; --ink:#2b2522; --muted:#7a6f69; --line:#e6ddd6;
+    --accent:#b5475f; --accent-ink:#fff; --soft:#f6ecee;
+  }
+  *{box-sizing:border-box}
+  html,body,button,.chip,.size span{touch-action:manipulation}
+  html,body{-webkit-text-size-adjust:100%}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:16px 16px 120px;display:grid;gap:18px}
+  @media(min-width:820px){.wrap{grid-template-columns:1fr 1fr;align-items:start;padding-bottom:40px}}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .sub{color:var(--muted);font-size:.9rem;margin:0 0 14px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .field{margin-top:14px}
+  .field:first-of-type{margin-top:0}
+  .fhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .fhead label{font-weight:600;font-size:.95rem}
+  textarea,input[type=text]{width:100%;font:inherit;font-size:17px;padding:12px;border:1px solid var(--line);
+    border-radius:12px;background:#fffdfb;color:var(--ink);resize:vertical}
+  textarea:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+  #body{min-height:110px}
+  textarea.short{resize:none;overflow:hidden;min-height:0}
+  .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:1;min-width:140px}
+  .seg button{flex:1;border:0;background:#fff;padding:10px 6px;font:inherit;font-size:.9rem;color:var(--ink);cursor:pointer}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+  .fhead{flex-wrap:wrap}
+  .tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .size{display:flex;align-items:center;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
+  .size button{border:0;background:#fff;font:inherit;font-size:.85rem;font-weight:700;padding:5px 10px;cursor:pointer;color:var(--ink)}
+  .size button:active{background:var(--soft)}
+  .size span{min-width:46px;text-align:center;font-size:.78rem;color:var(--muted);border-left:1px solid var(--line);border-right:1px solid var(--line);padding:5px 2px;cursor:pointer}
+  .size span.on{color:var(--accent);font-weight:700}
+  .lines{margin-top:8px;background:var(--soft);border-radius:12px;padding:8px 10px}
+  .lrow{display:flex;align-items:center;gap:8px;padding:4px 0}
+  .lrow+.lrow{border-top:1px dashed var(--line)}
+  .lrow .lt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.92rem}
+  .seg.mini{flex:0 0 auto;min-width:0;border-radius:9px}
+  .seg.mini button{padding:5px 9px;font-size:.78rem}
+  .seg.mini button[data-v=thin]{font-weight:300}
+  .seg.mini button[data-v=bold]{font-weight:800}
+  .opts{margin-top:16px}
+  .lbl{font-size:.8rem;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:.86rem;
+    color:var(--ink);cursor:pointer}
+  .chip:active{background:var(--soft)}
+  .phr .lbl{margin-top:10px}
+  .linkbtn.clr{font-size:.8rem;font-weight:500;margin-left:4px}
+  .linkbtn{border:0;background:none;color:var(--accent);font:inherit;font-size:.85rem;cursor:pointer;padding:2px 4px}
+  .recent{margin-bottom:14px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+  .recent .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--soft);border-color:transparent}
+  .pastebox{background:var(--soft);border-radius:14px;padding:12px;margin-bottom:16px}
+  .pastebox textarea{background:#fff;font-size:16px;min-height:0}
+  .pastenote{font-size:.85rem;margin-top:6px;color:var(--muted);min-height:1em}
+  .pastenote.ok{color:#2e7d4f;font-weight:600}
+  .pastenote.warn{color:#b5475f;font-weight:600}
+  .flash{animation:flash 1.2s ease}
+  @keyframes flash{0%{background:#fff3c4}100%{background:#fffdfb}}
+  .preview{position:sticky;top:12px}
+  .paper{background:#fff;box-shadow:0 2px 14px rgba(60,30,20,.12);border-radius:4px;overflow:hidden}
+  .paper img{display:block;width:100%;height:auto}
+  .hint{color:var(--muted);font-size:.82rem;margin:8px 2px 0;text-align:center}
+  .actions{position:fixed;left:0;right:0;bottom:0;background:rgba(250,247,244,.96);
+    border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+    display:flex;gap:10px;justify-content:center;z-index:5}
+  @media(min-width:820px){.actions{position:static;background:none;border:0;padding:14px 0 0}}
+  .btn{border:0;border-radius:14px;padding:14px 18px;font:inherit;font-weight:700;font-size:1rem;cursor:pointer}
+  .btn.primary{background:var(--accent);color:var(--accent-ink);flex:1;max-width:340px}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .btn:disabled{opacity:.55}
+  .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#2b2522;color:#fff;
+    padding:10px 14px;border-radius:10px;font-size:.9rem;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center;z-index:9}
+  .toast.show{opacity:1}
+  .btn.gal{background:#fff;border:1px solid var(--accent);color:var(--accent)}
+  .viewer{position:fixed;inset:0;background:rgba(20,14,12,.92);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+  .viewer[hidden]{display:none}
+  .viewer img{max-width:100%;max-height:72vh;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.5);-webkit-touch-callout:default;user-select:auto}
+  .viewer .vt{color:#fff;font-size:1.05rem;font-weight:700;text-align:center;line-height:1.4}
+  .viewer .vs{color:#e9dcd6;font-size:.9rem;text-align:center}
+  .viewer .btn{min-width:160px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="panel">
+    <h1>🌸 Flower Stand Card</h1>
+    <p class="sub">Type the message, then tap <b>Get PDF</b> and print it on A4.</p>
+
+    <div class="recent" id="recentBox" hidden>
+      <div class="lbl" style="margin-top:0">Recent cards · tap to reuse</div>
+      <div class="chips" id="recent"></div>
+    </div>
+
+    <div class="pastebox">
+      <div class="fhead" style="margin-bottom:6px"><label for="paste">📋 Paste customer's reply</label>
+        <button class="linkbtn" id="clearPaste" hidden>✕ Clear</button></div>
+      <textarea id="paste" rows="3" placeholder="Long-press here → Paste the WhatsApp reply. To, Message and From fill in by themselves."></textarea>
+      <div class="pastenote" id="pastenote"></div>
+    </div>
+
+    <div class="field">
+      <div class="fhead"><label for="to">To <button class="linkbtn clr" data-clear="to">✕ Clear</button></label>
+        <div class="tools"><div class="size" data-z="to"><button data-d="-1" aria-label="Smaller">A−</button><span title="Tap to reset">Auto</span><button data-d="1" aria-label="Bigger">A+</button></div>
+        <div class="seg mini" data-key="w.to"><button data-v="thin">Thin</button><button data-v="normal">Normal</button><button data-v="bold">Bold</button></div></div>
+      </div>
+      <textarea id="to" class="short" rows="1" placeholder="e.g. Gabriel and Co."></textarea>
+    </div>
+
+    <div class="field">
+      <div class="fhead"><label for="body">Message <button class="linkbtn clr" data-clear="body">✕ Clear</button></label>
+        <div class="tools"><div class="size" data-z="body"><button data-d="-1" aria-label="Smaller">A−</button><span title="Tap to reset">Auto</span><button data-d="1" aria-label="Bigger">A+</button></div>
+        <div class="seg mini" data-key="w.body"><button data-v="thin">Thin</button><button data-v="normal">Normal</button><button data-v="bold">Bold</button></div></div>
+      </div>
+      <textarea id="body" placeholder="Type here, or tap a quick phrase below"></textarea>
+      <div class="lines" id="lineBox" hidden>
+        <div class="lbl" style="margin:0 0 2px">Size of each line · A+ to make one line bigger</div>
+        <div id="lineList"></div>
+      </div>
+      <div class="phr">
+        <div class="fhead" style="margin:8px 0 0">
+          <div class="lbl" style="margin:0">Quick phrases · tap to add</div>
+
+        </div>
+        <div class="chips" id="phEn"></div>
+        <div class="chips" id="phZh"></div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="fhead"><label for="from">From <button class="linkbtn clr" data-clear="from">✕ Clear</button></label>
+        <div class="tools"><div class="size" data-z="from"><button data-d="-1" aria-label="Smaller">A−</button><span title="Tap to reset">Auto</span><button data-d="1" aria-label="Bigger">A+</button></div>
+        <div class="seg mini" data-key="w.from"><button data-v="thin">Thin</button><button data-v="normal">Normal</button><button data-v="bold">Bold</button></div></div>
+      </div>
+      <textarea id="from" class="short" rows="1" placeholder="e.g. Mr Tan  (Enter for a 2nd line)"></textarea>
+    </div>
+
+    <div class="opts">
+      <div class="lbl">Page</div>
+      <div class="seg" data-key="orient">
+        <button data-v="portrait">Portrait</button>
+        <button data-v="landscape">Landscape</button>
+      </div>
+      <div class="lbl">Font style</div>
+      <div class="seg" data-key="font">
+        <button data-v="serif">Elegant</button>
+        <button data-v="script">Script</button>
+        <button data-v="sans">Modern</button>
+      </div>
+      <div class="lbl">Border</div>
+      <div class="seg" data-key="border">
+        <button data-v="none">None</button>
+        <button data-v="thin">Thin</button>
+        <button data-v="double">Double</button>
+      </div>
+      <div class="lbl">Shop name at bottom</div>
+      <div class="seg" data-key="shop">
+        <button data-v="on">Show</button>
+        <button data-v="off">Hide</button>
+      </div>
+      <div class="lbl">Shop name position</div>
+      <div class="seg" data-key="shopPos">
+        <button data-v="low">Bottom</button>
+        <button data-v="mid">Higher</button>
+        <button data-v="high">Highest</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="preview">
+    <div class="paper"><img id="out" alt="Card preview"></div>
+    <p class="hint">Preview of the A4 page · text fits itself · use A− / A+ beside each box to adjust</p>
+    <div class="actions">
+      <button class="btn ghost" id="clear">Clear</button>
+      <button class="btn gal" id="gal">🖼 Save to Gallery</button>
+      <button class="btn primary" id="pdf">Get PDF</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+<div class="viewer" id="viewer" hidden>
+  <div class="vt">👆 Press and hold the picture<br>then tap <u>Save image</u> / <u>Add to Photos</u></div>
+  <img id="vimg" alt="Card picture to save">
+  <div class="vs">Then print it from your Gallery on A4 (fit to page)</div>
+  <button class="btn ghost" id="vclose">Close</button>
+</div>
+
+<script>
+(function(){
+  // ---------- settings ----------
+  const A4 = {w:1654, h:2339}; // A4 at 200 dpi
+  const FONTS = {
+    serif:  {main:'"Playfair Display","Noto Serif SC",serif'},
+    script: {main:'"Great Vibes","Noto Serif SC",cursive', script:true},
+    sans:   {main:'Montserrat,"Noto Sans SC",sans-serif'}
+  };
+  const WEIGHT = {thin:400, normal:600, bold:900};
+  // To / From always use plain Cambria (Caladea = free Cambria look-alike for phones without Cambria)
+  const PLAIN = {main:'Cambria,Caladea,"Noto Serif SC",serif'};
+  const PLAIN_WEIGHT = {thin:400, normal:700, bold:700};
+  const SHOP = {
+    color:'#2b1d04', // almost black (warm) so it prints clearly
+    name:'FOUR SEASON', sub:'FLORIST & GIFT BOUTIQUE', zh:'四季花坊',
+    addr:['Lobby of DKLS Building,','Tower 8, Avenue 5, Bangsar South,'], phone:'Tel: +60 17-969 8822'
+  };
+  const PHRASES_EN = ['Congratulations','Congratulations on Your Grand Opening','Happy Birthday','Happy Anniversary',
+    'Congratulations on Your Wedding','Best Wishes','Deepest Condolences','Rest in Peace','Get Well Soon','Thank You'];
+  const PHRASES_ZH = ['恭喜','开张大吉','生意兴隆','大展鸿图','生日快乐','百年好合','永结同心','沉痛哀悼','永远怀念','早日康复'];
+
+  const DEFAULTS = {orient:'portrait', font:'serif', border:'thin', shop:'on', shopPos:'mid', w:{to:'normal', body:'normal', from:'normal'}, z:{to:1, body:1, from:1}};
+  const state = Object.assign({}, DEFAULTS, load('fc-opts')||{});
+  state.w = Object.assign({}, DEFAULTS.w, state.w||{});
+  state.z = Object.assign({}, DEFAULTS.z, state.z||{});
+  state.lz = (state.lz && typeof state.lz==='object') ? state.lz : {}; // per-line size in Message, keyed by line text
+
+  const $ = id => document.getElementById(id);
+  const inputs = ['to','body','from'];
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+
+  function load(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+  function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+  const getK = k => k.split('.').reduce((o,p)=>o[p], state);
+  const setK = (k,v) => { const ps=k.split('.'); const last=ps.pop(); ps.reduce((o,p)=>o[p], state)[last]=v; };
+
+  // ---------- segmented controls ----------
+  const syncers=[];
+  document.querySelectorAll('.seg').forEach(seg=>{
+    const key = seg.dataset.key;
+    const sync = ()=> seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===getK(key)));
+    seg.addEventListener('click', e=>{
+      const b = e.target.closest('button'); if(!b) return;
+      setK(key, b.dataset.v); sync(); store('fc-opts', state); renderReady();
+    });
+    sync(); syncers.push(sync);
+  });
+  // ---------- size A- / A+ per box ----------
+  const Z_MIN=0.4, Z_MAX=1.8, Z_STEP=0.1;
+  document.querySelectorAll('.size').forEach(box=>{
+    const key=box.dataset.z, lab=box.querySelector('span');
+    const sync=()=>{ const z=state.z[key]; const on=Math.abs(z-1)>0.001; lab.textContent= on? Math.round(z*100)+'%' : 'Auto'; lab.classList.toggle('on',on); };
+    box.addEventListener('click', e=>{
+      if(e.target===lab){ state.z[key]=1; }
+      else { const b=e.target.closest('button'); if(!b) return;
+        state.z[key]=Math.round(Math.min(Z_MAX,Math.max(Z_MIN,state.z[key]+(+b.dataset.d)*Z_STEP))*10)/10; }
+      sync(); store('fc-opts',state); renderReady();
+    });
+    sync(); syncers.push(sync);
+  });
+  const syncAll = ()=> syncers.forEach(f=>f());
+
+  // ---------- size of each message line ----------
+  let lineKeys=[];
+  function buildLines(){
+    const ls=[...new Set($('body').value.split('\n').map(l=>l.trim()).filter(Boolean))];
+    Object.keys(state.lz).forEach(k=>{ if(!ls.includes(k) || Math.abs(state.lz[k]-1)<0.001) delete state.lz[k]; });
+    const same = ls.length===lineKeys.length && ls.every((l,i)=>l===lineKeys[i]);
+    lineKeys=ls; $('lineBox').hidden = ls.length<2;
+    const list=$('lineList');
+    if(!same){
+      list.innerHTML='';
+      ls.forEach((l,i)=>{
+        const row=document.createElement('div'); row.className='lrow';
+        row.innerHTML='<div class="lt"></div><div class="size"><button data-d="-1" aria-label="Smaller">A−</button><span title="Tap to reset"></span><button data-d="1" aria-label="Bigger">A+</button></div>';
+        row.querySelector('.lt').textContent=l; row.dataset.i=i; list.appendChild(row);
+      });
+    }
+    list.querySelectorAll('.lrow').forEach(row=>{
+      const z=state.lz[lineKeys[row.dataset.i]]||1, lab=row.querySelector('span'), on=Math.abs(z-1)>0.001;
+      lab.textContent = on? Math.round(z*100)+'%' : '100%'; lab.classList.toggle('on',on);
+    });
+  }
+  $('lineList').addEventListener('click', e=>{
+    const row=e.target.closest('.lrow'); if(!row) return; const k=lineKeys[row.dataset.i];
+    if(e.target.tagName==='SPAN') state.lz[k]=1;
+    else { const b=e.target.closest('button'); if(!b) return;
+      state.lz[k]=Math.round(Math.min(2.5,Math.max(0.4,(state.lz[k]||1)+(+b.dataset.d)*0.1))*10)/10; }
+    store('fc-opts',state); renderReady();
+  });
+
+  // ---------- quick phrases ----------
+  function addPhrase(p){
+    const el=$('body'); const cur=el.value.replace(/\s+$/,'');
+    el.value = cur ? cur+'\n'+p : p;
+    renderReady();
+  }
+  [['phEn',PHRASES_EN],['phZh',PHRASES_ZH]].forEach(([id,list])=>{
+    list.forEach(p=>{ const b=document.createElement('button'); b.className='chip'; b.textContent=p; b.onclick=()=>addPhrase(p); $(id).appendChild(b); });
+  });
+  document.querySelectorAll('[data-clear]').forEach(b=>b.addEventListener('click',e=>{ e.preventDefault(); const el=$(b.dataset.clear); el.value=''; autosize(); renderReady(); el.focus(); }));
+
+
+  // ---------- paste customer's reply ----------
+  // Reads replies to mom's template:  To: / Tel: / Message: / From:
+  const LABELS = [
+    [/^(to|kepada|致|收件人)$/i, 'to'],
+    [/^(message|msg|messages|wording|words|card message|greeting|内容|祝词|贺词)$/i, 'body'],
+    [/^(from|daripada|敬赠|送礼人|贈|赠)$/i, 'from'],
+    [/^(tel|tel no|phone|phone no|contact|hp|电话)$/i, 'skip']
+  ];
+  function parseReply(text){
+    const out={to:[], body:[], from:[]}; let cur=null, found=0;
+    text.replace(/\r/g,'').split('\n').forEach(line=>{
+      const m = line.match(/^\s*[*_~-]*\s*([A-Za-z一-鿿 ]{1,15}?)\s*[*_~]*\s*[:：]\s*(.*)$/);
+      if(m){
+        const hit = LABELS.find(([re])=>re.test(m[1].trim()));
+        if(hit){ cur=hit[1]; found++; const v=m[2].replace(/^[\s*_~]+|[\s*_~]+$/g,''); if(cur!=='skip' && v) out[cur].push(v); return; }
+      }
+      if(cur && cur!=='skip' && line.trim()) out[cur].push(line.trim());
+    });
+    return found ? {to:out.to.join('\n'), body:out.body.join('\n'), from:out.from.join('\n')} : null;
+  }
+
+  // Free-written messages: "Attn:/Dear ..." line = To, lines after a sign-off = From, rest = Message
+  const TO_RE = /^(attn|attention|to|dear|for|kepada|致)\b\.?\s*[:：,\-]?\s*/i;
+  const CLOSE_RE = /^(warm(est)?\s+regards|best\s+regards|kind(est)?\s+regards|regards|sincerely|yours\s+(sincerely|truly|faithfully)|with\s+(love|best\s+wishes|warm(est)?\s+regards|deepest\s+sympathy|heartfelt\s+condolences|compliments)|best\s+wishes|warm\s+wishes|love|cheers|thanks|from|daripada|敬赠|谨上|敬上|谨贺|谨挽)\b\.?\s*[,，:：!\-]*\s*/i;
+  function parseFree(text){
+    let lines = text.replace(/\r/g,'').split('\n').map(l=>l.trim().replace(/^[*_~]+|[*_~]+$/g,'').trim());
+    lines = lines.filter(l=>!/^details for greeting card/i.test(l));
+    while(lines.length && !lines[0]) lines.shift();
+    while(lines.length && !lines[lines.length-1]) lines.pop();
+    if(!lines.length) return null;
+    let to='', from=[];
+    // To
+    if(TO_RE.test(lines[0]) && lines[0].length<=70){
+      to = lines.shift().replace(TO_RE,'').replace(/[,，]$/,'').trim();
+    } else if(lines.length>2 && lines[0].length<=50 && lines[1]===''){
+      to = lines.shift();
+    }
+    // From: last short sign-off line that has something after it (or on it)
+    let ci=-1;
+    for(let i=lines.length-1;i>=0;i--){
+      const l=lines[i]; if(l.length>40 || !CLOSE_RE.test(l)) continue;
+      const rest=l.replace(CLOSE_RE,'').trim(), after=lines.slice(i+1).filter(Boolean);
+      if((rest || after.length) && after.length<=4){ ci=i; break; }
+    }
+    if(ci>=0){
+      // "From all of us at X" reads better kept whole; "From: X" drops the label
+      const rest = /^from\s+[^:：]/i.test(lines[ci]) ? lines[ci] : lines[ci].replace(CLOSE_RE,'').trim();
+      from=[rest, ...lines.slice(ci+1)].filter(Boolean);
+      lines=lines.slice(0,ci);
+    } else {
+      // no sign-off: use a short last paragraph as From
+      const lastBlank = lines.lastIndexOf('');
+      const tail = lines.slice(lastBlank+1);
+      if(lastBlank>0 && tail.length<=3 && tail.every(l=>l.length<=45)){ from=tail; lines=lines.slice(0,lastBlank); }
+    }
+    const body = lines.filter(Boolean).join('\n');
+    if(!body && !to && !from.length) return null;
+    return {to, body, from:from.join('\n'), guessed:true};
+  }
+
+  function applyPaste(){
+    const txt=$('paste').value, note=$('pastenote');
+    $('clearPaste').hidden = !txt.trim();
+    if(!txt.trim()){ note.textContent=''; note.className='pastenote'; return; }
+    const r=parseReply(txt) || parseFree(txt);
+    if(!r){ note.textContent="Couldn't find To: / Message: / From: — type it in the boxes below instead."; note.className='pastenote warn'; return; }
+    ['to','body','from'].forEach(k=>{ const el=$(k); el.value=r[k]; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); });
+    const missing=[['to','To'],['body','Message'],['from','From']].filter(([k])=>!r[k]).map(([,n])=>n);
+    note.textContent = missing.length ? `Filled in ✓  (empty: ${missing.join(', ')})`
+      : r.guessed ? 'Filled in ✓  Please check To / Message / From are right.' : 'Filled in ✓  Check the preview below.';
+    autosize();
+    note.className = 'pastenote ' + (missing.length?'warn':'ok');
+    renderReady();
+  }
+  let pt; $('paste').addEventListener('input', ()=>{ clearTimeout(pt); pt=setTimeout(applyPaste,200); });
+  $('clearPaste').onclick=()=>{ $('paste').value=''; applyPaste(); autosize(); };
+
+  // ---------- recent cards (kept on this phone) ----------
+  function getRecent(){ const r=load('fc-recent'); return Array.isArray(r)?r:[]; }
+  function addRecent(){
+    const item={to:$('to').value, body:$('body').value, from:$('from').value,
+      orient:state.orient, font:state.font, border:state.border, shop:state.shop, shopPos:state.shopPos, w:Object.assign({},state.w), z:Object.assign({},state.z), lz:Object.assign({},state.lz)};
+    if(!(item.to+item.body+item.from).trim()) return;
+    const same = r => r.to===item.to && r.body===item.body && r.from===item.from;
+    const list=[item, ...getRecent().filter(r=>!same(r))].slice(0,5);
+    store('fc-recent', list); showRecent();
+  }
+  function showRecent(){
+    const list=getRecent(), box=$('recentBox'), wrap=$('recent');
+    wrap.innerHTML=''; box.hidden=!list.length;
+    list.forEach(r=>{
+      const b=document.createElement('button'); b.className='chip';
+      const main=(r.body||'').split('\n')[0]; b.textContent=[r.to, main].filter(Boolean).join(' · ') || r.from;
+      b.onclick=()=>{
+        $('to').value=r.to||''; $('body').value=r.body||''; $('from').value=r.from||'';
+        ['orient','font','border','shop','shopPos'].forEach(k=>{ if(r[k]) state[k]=r[k]; });
+        if(r.w) state.w=Object.assign({},DEFAULTS.w,r.w);
+        state.z=Object.assign({},DEFAULTS.z,r.z||{});
+        state.lz=Object.assign({},r.lz||{});
+        syncAll(); autosize(); store('fc-opts',state); renderReady(); window.scrollTo({top:0,behavior:'smooth'});
+      };
+      wrap.appendChild(b);
+    });
+  }
+
+  // ---------- text layout ----------
+  const isCJK = ch => /[⺀-鿿가-힯豈-﫿＀-￯　-〿]/.test(ch);
+  function tokenize(line){
+    const out=[]; let buf='';
+    for(const ch of line){
+      if(isCJK(ch)){ if(buf){out.push(buf);buf='';} out.push(ch); }
+      else if(ch===' '){ buf+=' '; out.push(buf); buf=''; }
+      else buf+=ch;
+    }
+    if(buf) out.push(buf);
+    return out;
+  }
+  function wrap(text, maxW){
+    const lines=[];
+    for(const para of text.split('\n')){
+      const toks = tokenize(para); let cur='';
+      if(!toks.length){ lines.push(''); continue; }
+      for(const t of toks){
+        const test = cur + t;
+        if(ctx.measureText(test.trimEnd()).width <= maxW || !cur){
+          if(!cur && ctx.measureText(t.trimEnd()).width > maxW){
+            let piece='';
+            for(const ch of t){ if(ctx.measureText(piece+ch).width>maxW && piece){lines.push(piece);piece=ch;} else piece+=ch; }
+            cur=piece;
+          } else cur = test;
+        } else { lines.push(cur.trimEnd()); cur = t.trimStart(); }
+      }
+      lines.push(cur.trimEnd());
+    }
+    return lines;
+  }
+  const fontStr = (w,size,fam) => `${w} ${size}px ${fam}`;
+  // each line (paragraph) can have its own scale; find the biggest base size where everything fits
+  function fit(text, box, fam, w, maxSize, lh, scales){
+    const paras = text.split('\n');
+    const scOf = i => (scales && scales[i]) || 1;
+    const measure = (base, force) => {
+      let h=0; const rows=[];
+      for(let i=0;i<paras.length;i++){
+        const p=paras[i], size=Math.max(6, base*scOf(i));
+        ctx.font=fontStr(w,size,fam);
+        if(!p.trim()){ rows.push({size, lines:['']}); h+=size*lh; continue; }
+        if(!force){
+          const words=p.split(/\s+/).filter(Boolean);
+          if(!words.every(x=> ctx.measureText(x).width <= box.w || [...x].some(isCJK))) return null;
+        }
+        const lines=wrap(p, box.w);
+        if(!force && Math.max(...lines.map(l=>ctx.measureText(l).width)) > box.w) return null;
+        rows.push({size, lines}); h+=lines.length*size*lh;
+      }
+      return (force || h<=box.h) ? {base, rows, h} : null;
+    };
+    let lo=10, hi=Math.floor(maxSize), best=measure(10,true);
+    while(lo<=hi){
+      const mid=(lo+hi)>>1, r=measure(mid,false);
+      if(r){ best=r; lo=mid+1; } else hi=mid-1;
+    }
+    return best;
+  }
+  // measure a block (no drawing): returns size, lines and height
+  function layoutBlock(text, box, key, maxSize, lh){
+    if(!text.trim()) return null;
+    const plain = key!=='body';
+    const f = plain ? PLAIN : FONTS[state.font], wName = state.w[key];
+    // script font has one weight; thin/bold are simulated with a stroke
+    const w = plain ? PLAIN_WEIGHT[wName] : f.script ? 400 : WEIGHT[wName];
+    // A-/A+ : bigger raises the size limit (box is enlarged by the caller), smaller shrinks the fitted size
+    const sc = state.z[key]||1;
+    const t = text.trim();
+    const scales = plain ? null : t.split('\n').map(l=> state.lz[l.trim()]||1);
+    let r = fit(t, box, f.main, w, maxSize*Math.max(1,sc), lh, scales);
+    if(sc<1) r = fit(t, box, f.main, w, Math.max(10, r.base*sc), lh, scales);
+    const strokeK = plain ? (wName==='bold'? .03 : 0) : f.script ? (wName==='bold'? .035 : wName==='normal'? .012 : 0) : 0;
+    return {size:r.base, rows:r.rows, lh, fam:f.main, w, strokeK, h:r.h};
+  }
+  function paintBlock(b, cx, top){
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle='#111'; ctx.strokeStyle='#111'; ctx.lineJoin='round';
+    let y=top;
+    b.rows.forEach(r=>{
+      ctx.font = fontStr(b.w, r.size, b.fam);
+      r.lines.forEach(l=>{
+        const yy = y + r.size*b.lh*.5;
+        if(b.strokeK){ ctx.lineWidth=r.size*b.strokeK; ctx.strokeText(l,cx,yy); }
+        ctx.fillText(l, cx, yy);
+        y += r.size*b.lh;
+      });
+    });
+  }
+
+  function spaced(px){ if('letterSpacing' in ctx) ctx.letterSpacing = px+'px'; }
+  function drawShop(cx, bottom, s){
+    // returns height used; drawn bottom-up
+    ctx.fillStyle = SHOP.color; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+    const serif = '"Cormorant Garamond","Playfair Display","Noto Serif SC",serif';
+    const rows = [
+      {t:SHOP.name, size:62, w:700, ls:5},
+      {t:SHOP.sub,  size:34, w:700, ls:3},
+      {t:SHOP.zh,   size:44, w:600, ls:14, fam:'"Noto Serif SC",serif'},
+      {t:SHOP.addr[0], size:30, w:700, ls:0},
+      {t:SHOP.addr[1], size:30, w:700, ls:0},
+      {t:SHOP.phone, size:34, w:700, ls:3}  // same size as FLORIST & GIFT BOUTIQUE
+    ];
+    const gap = 1.28;
+    s = s*0.7; // footer scale (bigger = easier to read when printed)
+    const total = rows.reduce((a,r)=>a+r.size*s*gap,0);
+    let y = bottom - total;
+    rows.forEach(r=>{
+      y += r.size*s*gap;
+      ctx.font = fontStr(r.w, r.size*s, r.fam||serif); spaced(r.ls*s);
+      ctx.strokeStyle = SHOP.color; ctx.lineJoin='round'; ctx.lineWidth = r.size*s*0.03; // thicker strokes print darker
+      ctx.strokeText(r.t, cx, y - r.size*s*0.28);
+      ctx.fillText(r.t, cx, y - r.size*s*0.28);
+    });
+    spaced(0);
+    // thin divider above
+    const top = bottom - total;
+    ctx.strokeStyle = SHOP.color; ctx.lineWidth = 2.5*s;
+    ctx.beginPath(); ctx.moveTo(cx-120*s, top-8*s); ctx.lineTo(cx+120*s, top-8*s); ctx.stroke();
+    // "By" above the shop name
+    ctx.font = fontStr(600, 42*s, serif); spaced(2*s);
+    ctx.fillText('by', cx, top - 30*s);
+    spaced(0);
+    return total + 90*s;
+  }
+
+  function render(){
+    const land = state.orient==='landscape';
+    const W = land?A4.h:A4.w, H = land?A4.w:A4.h;
+    canvas.width=W; canvas.height=H;
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+    const s = Math.min(W,H)/A4.w;
+    const m = 110*s; // ~14mm printer-safe margin
+
+    ctx.strokeStyle='#222';
+    if(state.border==='thin'){ ctx.lineWidth=5*s; ctx.strokeRect(m,m,W-2*m,H-2*m); }
+    if(state.border==='double'){
+      ctx.lineWidth=9*s; ctx.strokeRect(m,m,W-2*m,H-2*m);
+      ctx.lineWidth=3*s; ctx.strokeRect(m+26*s,m+26*s,W-2*m-52*s,H-2*m-52*s);
+    }
+    const pad = m + (state.border==='none'? 10*s : 80*s);
+    const iw = W-2*pad;
+    let bottom = H-pad;
+    if(state.shop==='on'){
+      const lift = {low:0, mid:200*s, high:400*s}[state.shopPos] || 0; // ~0 / 25mm / 50mm up from the bottom
+      const sb = (state.border==='none' ? H-m : H-pad+40*s) - lift;
+      const used = drawShop(W/2, sb, s);
+      bottom = sb - used - 30*s;
+    }
+    const ih = bottom - pad;
+
+    const to=$('to').value, body=$('body').value, from=$('from').value;
+    const toH = ih*(land?.2:.17), fromH = ih*(land?.2:.15), gap = ih*.04;
+    const bodyBox = {x:pad, y:pad+toH+gap, w:iw, h:ih-toH-fromH-2*gap};
+    const boost = state.font==='script'?1.15:1, boostTF = 1;
+    // size each part within its zone, then stack them as one centred group with small gaps
+    // keep the message comfortable: narrower than the page, not filling all the space, with a size limit
+    const Z = state.z, up = k => Math.max(1, Z[k]||1);
+    const lineUp = Math.max(1, ...Object.values(state.lz));
+    const bu = Math.max(up('body'), lineUp);
+    const B = layoutBlock(body, {w:Math.min(bodyBox.w, bodyBox.w*0.86*bu), h:Math.min(bodyBox.h, bodyBox.h*0.78*bu)}, 'body', 220*s*boost, state.font==='script'?1.1:1.22);
+    const cap = Math.max(60*s, (B?B.size:220*s)*0.5);
+    const T = layoutBlock(to,   {w:iw, h:toH*up('to')},     'to',   Math.min(cap,110*s*boostTF), 1.15);
+    const F = layoutBlock(from, {w:iw, h:fromH*up('from')}, 'from', Math.min(cap,110*s*boostTF), 1.15);
+    const parts = [T,B,F].filter(Boolean);
+    if(parts.length){
+      const sum = parts.reduce((a,b)=>a+b.h,0);
+      let g = Math.min(Math.max((B?B.size:120*s)*0.8, 90*s), 180*s);
+      if(parts.length>1 && sum + g*(parts.length-1) > ih) g = Math.max(20*s, (ih-sum)/(parts.length-1));
+      const total = sum + g*(parts.length-1);
+      let y = pad + Math.max(0,(ih-total)/2);
+      parts.forEach(b=>{ paintBlock(b, W/2, y); y += b.h + g; });
+    }
+
+    if(!to.trim() && !body.trim() && !from.trim()){
+      ctx.fillStyle='#bbb'; ctx.font=`500 ${70*s}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('Your card will appear here', W/2, pad+ih/2);
+    }
+    $('out').src = canvas.toDataURL('image/png');
+  }
+
+  // make sure the glyphs actually typed (e.g. Chinese) are loaded before drawing
+  function renderReady(){
+    buildLines();
+    const f=FONTS[state.font], txt=(inputs.map(id=>$(id).value).join('')||'A')+SHOP.name+SHOP.zh;
+    const loads = ['400','600','900'].map(w=>document.fonts.load(`${w} 40px ${f.main}`, txt).catch(()=>{}));
+    loads.push(document.fonts.load('700 40px "Cormorant Garamond"','FOUR SEASON').catch(()=>{}));
+    ['400','700'].forEach(w=>loads.push(document.fonts.load(`${w} 40px ${PLAIN.main}`, txt).catch(()=>{})));
+    loads.push(document.fonts.load('600 40px "Noto Serif SC"', SHOP.zh).catch(()=>{}));
+    return Promise.all(loads).then(render, render);
+  }
+  function autosize(){ ['to','from'].forEach(id=>{ const el=$(id); el.style.height='auto'; el.style.height=el.scrollHeight+2+'px'; }); }
+  ['to','from'].forEach(id=>$(id).addEventListener('input', autosize));
+  let t; inputs.forEach(id=> $(id).addEventListener('input', ()=>{ clearTimeout(t); t=setTimeout(renderReady,150); }));
+  $('clear').addEventListener('click', ()=>{ inputs.forEach(id=>$(id).value=''); state.lz={}; $('paste').value=''; applyPaste(); autosize(); renderReady(); $('to').focus(); });
+
+  function toast(msg){ const el=$('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),3200); }
+
+  // ---------- PDF ----------
+  function makePdf(){
+    const land = state.orient==='landscape';
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({orientation: land?'landscape':'portrait', unit:'mm', format:'a4'});
+    doc.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, land?297:210, land?210:297);
+    return doc;
+  }
+  function fileName(){
+    const base = ($('to').value||$('body').value||'card').trim().slice(0,30).replace(/[^\w一-鿿 -]+/g,'').trim()||'card';
+    return `Card - ${base}.pdf`;
+  }
+  $('pdf').addEventListener('click', async ()=>{
+    if(!window.jspdf){ toast('Still loading, try again in a second'); return; }
+    const btn=$('pdf'); btn.disabled=true;
+    try{
+      await renderReady();
+      addRecent();
+      const doc = makePdf();
+      try{ doc.save(fileName()); toast('Downloaded. Open it and print on A4 at actual size.'); }
+      catch(err2){
+        const url=URL.createObjectURL(doc.output('blob'));
+        const w=window.open(url,'_blank');
+        if(!w) throw err2;
+        toast('PDF opened. Use Share → Print (A4, actual size).');
+      }
+    }catch(e){
+      toast('Could not save PDF. Try Save to Gallery instead.');
+    } finally { btn.disabled=false; }
+  });
+
+  // ---------- save picture to gallery ----------
+  function showViewer(){ $('vimg').src = canvas.toDataURL('image/png'); $('viewer').hidden=false; }
+  $('vclose').onclick=()=>{ $('viewer').hidden=true; };
+  $('gal').addEventListener('click', async ()=>{
+    const btn=$('gal'); btn.disabled=true;
+    try{
+      await renderReady(); addRecent();
+      const blob = await new Promise(r=>canvas.toBlob(r,'image/png'));
+      const file = blob && new File([blob], fileName().replace(/\.pdf$/,'.png'), {type:'image/png'});
+      let shared=false;
+      if(file && navigator.canShare && navigator.canShare({files:[file]})){
+        try{ await navigator.share({files:[file]}); shared=true; toast('Choose "Save image" to put it in your Gallery.'); }
+        catch(e){ if(e && e.name==='AbortError') shared=true; }
+      }
+      if(!shared) showViewer();
+    } finally { btn.disabled=false; }
+  });
+
+  showRecent();
+  render();
+  renderReady();
+  document.fonts && document.fonts.ready.then(render);
+})();
+</script>
+</body>
+</html>
